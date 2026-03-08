@@ -45,9 +45,17 @@ export const authAPI = {
     login: (credentials) => api.post('/auth/login', credentials),
 };
 
+// Upload API - multipart/form-data for Cloudinary
+export const uploadAPI = {
+    uploadImage: (formData) => api.post('/upload', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+    }),
+};
+
 // User API calls
 export const userAPI = {
     getAllUsers: () => api.get('/users'),
+    deleteUser: (id) => api.delete(`/users/${id}`),
 };
 
 // Todo API calls

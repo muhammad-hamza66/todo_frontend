@@ -2,203 +2,182 @@ import { useState, useEffect } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { authAPI, tokenUtils } from '../services/api';
 
-const Login = () => {
+/* ── Design tokens ── */
+const C = {
+    blue: '#4E598C',   // Dusk Blue   – headings, icons
+    white: '#FFFFFF',   // White       – cards, inputs
+    apricot: '#F9C784',   // Apricot Cream – soft bg, borders
+    sandy: '#FCAF58',   // Sandy Brown – hover, secondary
+    orange: '#FF8C42',   // Pumpkin Spice – CTA buttons
+    bg: '#FFF8F0',   // warm off-white page bg
+    text: '#2D2D3A',   // near-black body text
+    muted: '#7B7D9A',   // muted labels
+};
+
+export default function Login() {
     const navigate = useNavigate();
     const location = useLocation();
-    const [formData, setFormData] = useState({
-        email: '',
-        password: ''
-    });
-    const [showPassword, setShowPassword] = useState(false);
+    const [form, setForm] = useState({ email: '', password: '' });
+    const [showPw, setShowPw] = useState(false);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
-    const [successMessage, setSuccessMessage] = useState('');
+    const [success, setSuccess] = useState('');
 
     useEffect(() => {
         if (location.state?.message) {
-            setSuccessMessage(location.state.message);
+            setSuccess(location.state.message);
             window.history.replaceState({}, document.title);
         }
     }, [location]);
 
-    const handleChange = (e) => {
-        setFormData({
-            ...formData,
-            [e.target.name]: e.target.value
-        });
-        setError('');
-    };
+    const handleChange = e => { setForm(p => ({ ...p, [e.target.name]: e.target.value })); setError(''); };
 
-    const validateForm = () => {
-        if (!formData.email || !formData.password) {
-            setError('Email and password are required');
-            return false;
-        }
-
-        const emailRegex = /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/;
-        if (!emailRegex.test(formData.email)) {
-            setError('Please enter a valid email address');
-            return false;
-        }
-
-        return true;
-    };
-
-    const handleSubmit = async (e) => {
+    const handleSubmit = async e => {
         e.preventDefault();
+        if (!form.email || !form.password) return setError('Email and password are required');
+        const emailOk = /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/.test(form.email);
+        if (!emailOk) return setError('Please enter a valid email address');
 
-        if (!validateForm()) {
-            return;
-        }
-
-        setLoading(true);
-        setError('');
-        setSuccessMessage('');
-
+        setLoading(true); setError(''); setSuccess('');
         try {
-            const response = await authAPI.login(formData);
-
-            if (response.data.success && response.data.token) {
-                tokenUtils.setToken(response.data.token);
-                navigate('/dashboard');
-            }
+            const r = await authAPI.login(form);
+            if (r.data.success && r.data.token) { tokenUtils.setToken(r.data.token); navigate('/dashboard'); }
         } catch (err) {
-            setError(
-                err.response?.data?.message ||
-                'Login failed. Please check your credentials.'
-            );
-        } finally {
-            setLoading(false);
-        }
+            setError(err.response?.data?.message || 'Login failed. Please check your credentials.');
+        } finally { setLoading(false); }
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-50 via-blue-50 to-purple-50">
-            <div className="glass-card p-10 w-full max-w-md animate-slide-up">
-                <div className="text-center mb-8">
-                    <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-primary-500 to-purple-600 rounded-2xl mb-4 shadow-lg">
-                        <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
-                        </svg>
-                    </div>
-                    <h1 className="text-4xl font-bold text-gray-800 mb-2 tracking-tight">Welcome Back</h1>
-                    <p className="text-gray-600">Sign in to your account</p>
+        <div style={{ minHeight: '100vh', display: 'flex', background: C.bg, fontFamily: "'Segoe UI',system-ui,sans-serif" }}>
+
+            {/* ── Left decorative panel ── */}
+            <div style={{
+                display: 'none', flex: 1, background: `linear-gradient(145deg, ${C.blue} 0%, #3a4170 100%)`,
+                alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 24, padding: 48
+            }} className="auth-panel">
+                <div style={{ width: 80, height: 80, borderRadius: 24, background: 'rgba(255,255,255,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(8px)' }}>
+                    <svg width="40" height="40" fill="none" stroke={C.apricot} viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                    </svg>
                 </div>
-
-                {successMessage && (
-                    <div className="success-message bg-green-500/10 border border-green-500/50 rounded-xl p-4 mb-6 flex items-start gap-3 animate-fade-in">
-                        <svg className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
-                            <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                        </svg>
-                        <span className="text-green-700">{successMessage}</span>
-                    </div>
-                )}
-
-                <form onSubmit={handleSubmit} className="space-y-6">
-                    <div className="space-y-2">
-                        <label htmlFor="email" className="block text-sm font-semibold text-gray-700 mb-2">
-                            Email Address
-                        </label>
-                        <div className="relative">
-                            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                                <svg className="h-5 w-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                                </svg>
-                            </div>
-                            <input
-                                type="email"
-                                id="email"
-                                name="email"
-                                value={formData.email}
-                                onChange={handleChange}
-                                className="input-field pl-12"
-                                placeholder="Enter your email"
-                            />
-                        </div>
-                    </div>
-
-                    <div className="space-y-2">
-                        <label htmlFor="password" className="block text-sm font-semibold text-gray-700 mb-2">
-                            Password
-                        </label>
-                        <div className="relative">
-                            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                                <svg className="h-5 w-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                                </svg>
-                            </div>
-                            <input
-                                type={showPassword ? 'text' : 'password'}
-                                id="password"
-                                name="password"
-                                value={formData.password}
-                                onChange={handleChange}
-                                className="input-field pl-12 pr-12"
-                                placeholder="Enter your password"
-                            />
-                            <button
-                                type="button"
-                                onClick={() => setShowPassword(!showPassword)}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 transition-colors p-1 cursor-pointer"
-                            >
-                                {showPassword ? (
-                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                    </svg>
-                                ) : (
-                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
-                                    </svg>
-                                )}
-                            </button>
-                        </div>
-                    </div>
-
-                    {error && (
-                        <div className="error-message bg-red-500/10 border border-red-500/50 rounded-xl p-4 flex items-start gap-3">
-                            <svg className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
-                                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-                            </svg>
-                            <span className="text-red-700">{error}</span>
-                        </div>
-                    )}
-
-                    <button
-                        type="submit"
-                        disabled={loading}
-                        className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
-                    >
-                        {loading ? (
-                            <span className="flex items-center justify-center gap-3">
-                                <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24">
-                                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-                                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                                </svg>
-                                Signing in...
-                            </span>
-                        ) : (
-                            <span className="flex items-center justify-center gap-2">
-                                Sign In
-                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                                </svg>
-                            </span>
-                        )}
-                    </button>
-                </form>
-
-                <div className="mt-8 pt-6 border-t border-gray-200">
-                    <p className="text-center text-gray-600">
-                        Don't have an account?{' '}
-                        <Link to="/register" className="text-primary-600 hover:text-primary-700 font-semibold transition-colors hover:underline cursor-pointer">
-                            Create account
-                        </Link>
-                    </p>
+                <h2 style={{ color: C.white, fontWeight: 800, fontSize: 28, textAlign: 'center', margin: 0 }}>Todo Manager</h2>
+                <p style={{ color: 'rgba(255,255,255,0.6)', textAlign: 'center', maxWidth: 260, lineHeight: 1.6, margin: 0 }}>Stay organised, hit your goals, and track every task with ease.</p>
+                <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
+                    {[C.orange, C.sandy, C.apricot].map((c, i) => (
+                        <div key={i} style={{ width: 10, height: 10, borderRadius: '50%', background: c, opacity: i === 0 ? 1 : 0.5 }} />
+                    ))}
                 </div>
             </div>
+
+            {/* ── Form panel ── */}
+            <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '40px 24px' }}>
+                <div style={{ width: '100%', maxWidth: 420 }}>
+
+                    {/* Logo */}
+                    <div style={{ textAlign: 'center', marginBottom: 36 }}>
+                        <div style={{ width: 60, height: 60, borderRadius: 18, background: `linear-gradient(135deg, ${C.orange}, ${C.sandy})`, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', marginBottom: 16, boxShadow: '0 8px 24px rgba(255,140,66,0.35)' }}>
+                            <svg width="28" height="28" fill="none" stroke={C.white} viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
+                            </svg>
+                        </div>
+                        <h1 style={{ fontSize: 28, fontWeight: 800, color: C.blue, margin: '0 0 6px' }}>Welcome Back</h1>
+                        <p style={{ color: C.muted, margin: 0, fontSize: 14 }}>Sign in to your account</p>
+                    </div>
+
+                    {/* Card */}
+                    <div style={{ background: C.white, borderRadius: 20, padding: '36px 32px', boxShadow: '0 4px 32px rgba(78,89,140,0.08)', border: `1px solid ${C.apricot}` }}>
+
+                        {success && (
+                            <div style={{ background: '#f0fdf4', border: '1px solid #86efac', borderRadius: 12, padding: '12px 16px', marginBottom: 20, display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: '#15803d' }}>
+                                {success}
+                            </div>
+                        )}
+
+                        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+                            {/* Email */}
+                            <Field label="Email Address" icon="">
+                                <input
+                                    type="email" name="email" value={form.email}
+                                    onChange={handleChange} placeholder="Enter your email"
+                                    style={inputStyle}
+                                    onFocus={e => e.target.style.borderColor = C.sandy}
+                                    onBlur={e => e.target.style.borderColor = C.apricot}
+                                />
+                            </Field>
+
+                            {/* Password */}
+                            <Field label="Password" icon="">
+                                <div style={{ position: 'relative' }}>
+                                    <input
+                                        type={showPw ? 'text' : 'password'} name="password" value={form.password}
+                                        onChange={handleChange} placeholder="Enter your password"
+                                        style={{ ...inputStyle, paddingRight: 44 }}
+                                        onFocus={e => e.target.style.borderColor = C.sandy}
+                                        onBlur={e => e.target.style.borderColor = C.apricot}
+                                    />
+                                    <button type="button" onClick={() => setShowPw(v => !v)}
+                                        style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: C.muted, fontSize: 14 }}>
+                                        {showPw ? '' : ''}
+                                    </button>
+                                </div>
+                            </Field>
+
+                            {error && <ErrorBanner msg={error} />}
+
+                            <button type="submit" disabled={loading}
+                                style={{ ...btnStyle, opacity: loading ? 0.7 : 1, cursor: loading ? 'not-allowed' : 'pointer' }}>
+                                {loading ? 'Signing in...' : 'Sign In →'}
+                            </button>
+                        </form>
+
+                        <div style={{ marginTop: 24, paddingTop: 20, borderTop: `1px solid ${C.apricot}`, textAlign: 'center', fontSize: 13, color: C.muted }}>
+                            Don't have an account?{' '}
+                            <Link to="/register" style={{ color: C.orange, fontWeight: 700, textDecoration: 'none' }}>Create account</Link>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <style>{`
+                @media(min-width:900px){ .auth-panel{ display:flex !important; } }
+                input::placeholder{ color:#b8bac8; }
+            `}</style>
         </div>
     );
+}
+
+/* ── Shared sub-components ── */
+const C2 = { blue: '#4E598C', apricot: '#F9C784', sandy: '#FCAF58', orange: '#FF8C42', muted: '#7B7D9A' };
+
+function Field({ label, icon, children }) {
+    return (
+        <div>
+            <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: C2.blue, marginBottom: 6, letterSpacing: 0.3 }}>
+                <span style={{ marginRight: 5 }}>{icon}</span>{label}
+            </label>
+            {children}
+        </div>
+    );
+}
+
+function ErrorBanner({ msg }) {
+    return (
+        <div style={{ background: '#fff5f5', border: '1px solid #fca5a5', borderRadius: 10, padding: '10px 14px', fontSize: 13, color: '#dc2626', display: 'flex', alignItems: 'center', gap: 8 }}>
+            ⚠️ {msg}
+        </div>
+    );
+}
+
+const inputStyle = {
+    width: '100%', padding: '11px 14px', border: `1.5px solid #F9C784`, borderRadius: 12,
+    fontSize: 13, outline: 'none', background: '#FAFAFA', color: '#2D2D3A',
+    transition: 'border-color 0.2s', boxSizing: 'border-box',
 };
 
-export default Login;
+const btnStyle = {
+    width: '100%', padding: '13px', borderRadius: 12,
+    background: 'linear-gradient(135deg, #FF8C42, #FCAF58)',
+    color: '#fff', fontWeight: 800, fontSize: 14, border: 'none',
+    boxShadow: '0 4px 16px rgba(255,140,66,0.35)',
+    transition: 'all 0.2s', letterSpacing: 0.3
+};

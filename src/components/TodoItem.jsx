@@ -58,7 +58,7 @@ const TodoItem = ({ todo, onUpdate, onDelete }) => {
                         type="checkbox"
                         checked={todo.completed}
                         onChange={handleToggleComplete}
-                        className="w-5 h-5 text-indigo-600 rounded focus:ring-indigo-500 cursor-pointer"
+                        className="w-5 h-5 text-indigo-600 rounded focus:ring-indigo-500 cursor-pointer flex-shrink-0"
                     />
                     <div className="flex-1">
                         <h3 className={`font-semibold text-gray-800 ${todo.completed ? 'line-through text-gray-400' : ''}`}>
@@ -68,6 +68,13 @@ const TodoItem = ({ todo, onUpdate, onDelete }) => {
                             <p className={`text-sm text-gray-500 mt-1 ${todo.completed ? 'line-through' : ''}`}>
                                 {todo.description}
                             </p>
+                        )}
+                        {todo.image && (
+                            <img
+                                src={todo.image}
+                                alt="Task attachment"
+                                className="mt-2 h-24 w-auto rounded-lg object-cover border border-gray-100 shadow-sm"
+                            />
                         )}
                     </div>
                 </div>
